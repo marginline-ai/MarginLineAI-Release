@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Margin Line AI — تحديد الحواف وفتح الحافة بالذكاء الاصطناعي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#111927',
+              900: '#16202E',
+              800: '#1D2B3A',
+              700: '#263648',
+              600: '#3B4B5E',
+            },
+            gold: {
+              DEFAULT: '#C8A97E',
+              light: '#DFC39B',
+              dark: '#B89668',
+              soft: '#FAF6F0',
+            },
+            mint: '#10B981',
+            scan: '#E8DEC8',
+            surface: '#F4F5F7',
+          },
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'Segoe UI', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Cairo', 'Inter', 'Segoe UI', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .gold-glow {
+      box-shadow: 0 12px 35px -8px rgba(200, 169, 126, 0.32);
+    }
+    .card-shadow {
+      box-shadow: 0 10px 30px -10px rgba(17, 25, 39, 0.08);
+    }
+    .dark .card-shadow {
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.45);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid #10B981;
+      animation: pulseRing 2s infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #C8A97E; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-surface text-navy-950 dark:bg-navy-950 dark:text-surface antialiased selection:bg-gold selection:text-navy-950">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-navy-800/95 backdrop-blur-md border-b border-[#DCE2EA] dark:border-navy-600">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#top" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-navy-800 dark:bg-navy-950 border border-gold flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <!-- Custom Dental Crown + AI Margin Curve SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 14C9 9.5 13 7 18 7C23 7 27 9.5 27 14C27 17.5 25.5 21 24.5 25.5C24 27.5 22.3 28.5 21 27.5C19.8 26.5 19.2 23.5 18 23.5C16.8 23.5 16.2 26.5 15 27.5C13.7 28.5 12 27.5 11.5 25.5C10.5 21 9 17.5 9 14Z" stroke="#E8DEC8" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M7.5 19.5C11 21.5 14.5 22.2 18 22.2C21.5 22.2 25 21.5 28.5 19.5" stroke="#10B981" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="12.5" cy="21" r="1.8" fill="#C8A97E"/>
+            <circle cx="18" cy="22.2" r="1.8" fill="#C8A97E"/>
+            <circle cx="23.5" cy="21" r="1.8" fill="#C8A97E"/>
+          </svg>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-lg sm:text-xl font-extrabold tracking-tight text-navy-950 dark:text-surface">Margin Line</span>
+          <span class="bg-gold text-navy-950 text-[11px] font-black px-2.5 py-0.5 rounded-lg tracking-wider">AI</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden lg:flex items-center gap-6 text-sm font-bold text-navy-600 dark:text-[#A6B4C4]">
+        <a href="#features" data-i18n="nav_features" class="hover:text-navy-950 dark:hover:text-gold transition-colors">المميزات</a>
+        <a href="#workflow" data-i18n="nav_workflow" class="hover:text-navy-950 dark:hover:text-gold transition-colors">خطوات العمل</a>
+        <a href="#compare" data-i18n="nav_compare" class="hover:text-navy-950 dark:hover:text-gold transition-colors">مقارنة قبل / بعد</a>
+        <a href="#download" data-i18n="nav_download" class="hover:text-navy-950 dark:hover:text-gold transition-colors">التحميل والتفعيل</a>
+      </nav>
+
+      <!-- Controls: Language, Theme, Primary CTA -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <select id="langSelect" aria-label="Language"
+          class="bg-[#EDF0F4] dark:bg-navy-700 border border-[#CBD4DF] dark:border-navy-600 rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-bold text-navy-950 dark:text-surface cursor-pointer hover:border-gold transition-colors">
+          <option value="ar">العربية</option>
+          <option value="tr">Türkçe</option>
+          <option value="en">English</option>
+        </select>
+
+        <button id="themeBtn" type="button"
+          class="bg-[#EDF0F4] dark:bg-navy-700 border border-[#D5DCE4] dark:border-navy-600 hover:border-gold rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-bold text-navy-800 dark:text-surface transition-all cursor-pointer">
+          🌙 داكن
+        </button>
+
+        <a href="#download" data-i18n="nav_cta"
+          class="hidden sm:inline-flex items-center gap-1.5 bg-navy-800 dark:bg-gold text-surface dark:text-navy-950 hover:bg-navy-950 hover:text-gold dark:hover:bg-gold-light font-extrabold text-xs sm:text-sm px-4 py-2 rounded-2xl transition-all shadow-sm">
+          جرّب مجاناً ↓
+        </a>
+      </div>
+    </div>
+    <!-- Thin Gold Accent Bar matching desktop app progress bar -->
+    <div class="h-1 w-full bg-[#DCE2EA] dark:bg-navy-900">
+      <div id="scrollProgress" class="h-full bg-gold transition-all duration-150" style="width: 18%;"></div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO SECTION ==================== -->
+  <section id="top" class="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-24">
+    <!-- Subtle Decorative Background Glow -->
+    <div class="pointer-events-none absolute -top-24 start-1/2 -translate-x-1/2 w-[780px] h-[380px] rounded-full bg-gold/10 blur-3xl"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- Hero Text & Actions -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 bg-white dark:bg-navy-800 border border-gold/60 rounded-full px-4 py-1.5 text-xs font-extrabold text-navy-800 dark:text-gold shadow-sm">
+            <span class="relative w-2 h-2 rounded-full bg-mint pulse-dot"></span>
+            <span data-i18n="hero_pill">تجربة مجانية كاملة لمدة يوم واحد • أحدث تقنيات الذكاء الاصطناعي</span>
+          </div>
+
+          <h1 data-i18n="hero_title" style="line-height: 1.55; word-spacing: 3px;" class="text-3xl sm:text-4xl lg:text-[42px] font-black text-navy-950 dark:text-surface">
+            تحديد الحواف وفتح الحافة اللثوية بالذكاء الاصطناعي بدقة وانسيابية فائقة
+          </h1>
+
+          <p data-i18n="hero_sub" class="text-base sm:text-lg text-navy-600 dark:text-[#A6B4C4] leading-relaxed font-medium">
+            برنامج <strong class="text-navy-950 dark:text-gold">Margin Line AI</strong> يحلّل مسوحات الفم ثلاثية الأبعاد (STL / Colored PLY / Textured OBJ)، يكتشف خط النهاية (Margin Line) حول سن واحد أو عدة أسنان في ثوانٍ، ويفتح الحافة بانسيابية عضوية ناعمة دون أي مساس بتحضير السن.
+          </p>
+
+          <!-- Format Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="bg-white dark:bg-navy-800 border border-gold/50 text-navy-800 dark:text-gold text-xs font-extrabold px-3.5 py-1.5 rounded-xl">STL</span>
+            <span class="bg-white dark:bg-navy-800 border border-gold/50 text-navy-800 dark:text-gold text-xs font-extrabold px-3.5 py-1.5 rounded-xl">Colored PLY</span>
+            <span class="bg-white dark:bg-navy-800 border border-gold/50 text-navy-800 dark:text-gold text-xs font-extrabold px-3.5 py-1.5 rounded-xl">Textured OBJ + MTL</span>
+            <span class="bg-white dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 text-navy-600 dark:text-[#A6B4C4] text-xs font-bold px-3.5 py-1.5 rounded-xl">Windows 10 / 11 (64-bit)</span>
+          </div>
+
+          <!-- Primary & Secondary CTA Buttons -->
+          <div class="space-y-2.5 pt-2">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+              <button type="button" onclick="triggerDownload()"
+                class="inline-flex items-center justify-center gap-2.5 bg-navy-800 dark:bg-gold text-surface dark:text-navy-950 hover:bg-navy-950 hover:text-gold dark:hover:bg-gold-light font-extrabold text-base px-7 py-4 rounded-2xl transition-all gold-glow cursor-pointer">
+                <span data-i18n="hero_dl_btn">حمّل النسخة التجريبية المجانية (يوم كامل)</span>
+                <span class="text-lg">↓</span>
+              </button>
+
+              <a href="https://wa.me/905518887505?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%AD%D9%85%D9%84%D8%AA%20%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC%20Margin%20Line%20AI%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D8%A7%D9%84%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D8%A7%D9%84%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9%20%D9%84%D9%85%D8%AF%D8%A9%20%D9%8A%D9%88%D9%85%20%D9%88%D8%A7%D8%AD%D8%AF" target="_blank" rel="noopener"
+                class="inline-flex items-center justify-center gap-2 bg-white dark:bg-navy-800 border-2 border-gold text-navy-950 dark:text-gold hover:bg-gold hover:text-navy-950 font-extrabold text-base px-6 py-3.5 rounded-2xl transition-all">
+                <span>💬</span>
+                <span data-i18n="hero_wa_btn">تفعيل بضغطة زر عبر واتساب</span>
+              </a>
+            </div>
+            <p data-i18n="hero_micro" class="text-xs font-bold text-navy-600 dark:text-gold/90">
+              ✓ تجربة مجانية كاملة لمدة يوم واحد (24 ساعة) على جهازك — بدون أي التزام مسبق
+            </p>
+          </div>
+
+          <!-- Trust Metrics -->
+          <div class="grid grid-cols-3 gap-3 pt-3 border-t border-[#DCE2EA] dark:border-navy-700">
+            <div>
+              <div class="text-xl sm:text-2xl font-black text-navy-950 dark:text-gold">3 <span class="text-xs font-bold" data-i18n="stat_sec">ثوانٍ</span></div>
+              <div class="text-xs text-navy-600 dark:text-[#A6B4C4] font-semibold" data-i18n="stat_1">اكتشاف وفتح الحافة</div>
+            </div>
+            <div>
+              <div class="text-xl sm:text-2xl font-black text-navy-950 dark:text-gold" data-i18n="stat_2_val">مرن وذكي</div>
+              <div class="text-xs text-navy-600 dark:text-[#A6B4C4] font-semibold" data-i18n="stat_2">تحكم مرن وذكي بعمق الأخدود</div>
+            </div>
+            <div>
+              <div class="text-xl sm:text-2xl font-black text-mint">100%</div>
+              <div class="text-xs text-navy-600 dark:text-[#A6B4C4] font-semibold" data-i18n="stat_3">حماية كاملة لتحضير السن</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 3D WebGL Margin & Kole Visualizer Card -->
+        <div class="lg:col-span-6">
+          <div class="bg-white dark:bg-navy-800 border-2 border-[#DCE2EA] dark:border-navy-600 rounded-[26px] p-5 sm:p-6 card-shadow">
+            <!-- Mock Window Header matching Desktop App -->
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#DCE2EA] dark:border-navy-700">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-red-400"></span>
+                <span class="w-3 h-3 rounded-full bg-gold"></span>
+                <span class="w-3 h-3 rounded-full bg-mint"></span>
+                <span class="text-xs font-bold text-navy-600 dark:text-[#A6B4C4] ms-2" data-i18n="demo_win">معاينة 3D تفاعلية حية • UpperJaw_Prep.ply</span>
+              </div>
+              <span class="bg-gold/20 text-navy-950 dark:text-gold text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg" data-i18n="demo_badge">3D تفاعلي</span>
+            </div>
+
+            <!-- True 3D WebGL Canvas Container -->
+            <div class="relative rounded-2xl overflow-hidden border border-navy-600 flex flex-col">
+              <div id="threeViewport" class="w-full h-[300px] sm:h-[330px] cursor-grab active:cursor-grabbing relative">
+                <!-- Top-start HUD -->
+                <div class="pointer-events-none absolute top-3 start-3 z-10 flex items-center gap-1.5">
+                  <span id="hudModeTag" class="bg-navy-950/80 border border-gold/50 text-gold text-[11px] font-bold px-2.5 py-1 rounded-lg backdrop-blur-sm">3D Kole Opened</span>
+                </div>
+                <!-- Top-end Drag/Zoom Hint -->
+                <div class="pointer-events-none absolute top-3 end-3 z-10 text-[11px] font-bold text-[#E6EBF0] bg-navy-950/75 px-2.5 py-1 rounded-lg backdrop-blur-sm">
+                  <span data-i18n="demo_orbit_hint">اسحب للتدوير • عجلة للتكبير</span>
+                </div>
+              </div>
+
+              <!-- Bottom Interactive Stage Controls -->
+              <div class="bg-navy-950/95 p-3 border-t border-navy-700">
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" onclick="setDemoStage(1)" id="stageBtn1"
+                    class="py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-navy-900/80 text-[#A6B4C4] border-navy-600 hover:border-gold">
+                    <span data-i18n="demo_s1">1. المسح الأصلي</span>
+                  </button>
+                  <button type="button" onclick="setDemoStage(2)" id="stageBtn2"
+                    class="py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-navy-900/80 text-[#A6B4C4] border-navy-600 hover:border-gold">
+                    <span data-i18n="demo_s2">2. تحديد الحافة</span>
+                  </button>
+                  <button type="button" onclick="setDemoStage(3)" id="stageBtn3"
+                    class="py-2 px-2.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer bg-gold text-navy-950 border-gold-light">
+                    <span data-i18n="demo_s3">3. فتح الحافة</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Clean Thin / Normal Profile Toggle (No numeric depth clutter) -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span class="text-xs font-bold text-navy-600 dark:text-[#A6B4C4]" data-i18n="demo_profile_lbl">شكل الأخدود الانسيابي:</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="setDemoProfile('thin')" id="profThin"
+                  class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-navy-800 dark:bg-gold text-gold dark:text-navy-950 border border-gold cursor-pointer transition-all">
+                  <span data-i18n="prof_thin">رفيع (Thin)</span>
+                </button>
+                <button type="button" onclick="setDemoProfile('normal')" id="profNormal"
+                  class="px-4 py-1.5 rounded-xl text-xs font-bold bg-surface dark:bg-navy-700 text-navy-800 dark:text-surface border border-[#CBD4DF] dark:border-navy-600 cursor-pointer transition-all">
+                  <span data-i18n="prof_normal">عادي (Normal)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FEATURES GRID (6 CARDS) ==================== -->
+  <section id="features" class="py-16 sm:py-20 bg-white dark:bg-navy-900 border-y border-[#DCE2EA] dark:border-navy-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-12 space-y-3">
+        <span class="inline-block bg-gold/20 text-navy-950 dark:text-gold text-xs font-extrabold px-3.5 py-1 rounded-full" data-i18n="feat_badge">تقنيات هندسية متقدمة</span>
+        <h2 data-i18n="feat_title" class="text-2xl sm:text-3xl font-black text-navy-950 dark:text-surface">تقنيات ذكية تختصر وقت العمل</h2>
+        <p data-i18n="feat_sub" class="text-sm sm:text-base text-navy-600 dark:text-[#A6B4C4] font-medium">
+          صُمم بعناية ليعطيك نتائج جاهزة للتصميم مباشرة بأعلى دقة وانسيابية على الحواف اللثوية.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Feature 1 -->
+        <div class="bg-surface dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 hover:border-gold transition-all card-shadow">
+          <div class="w-12 h-12 rounded-2xl bg-navy-800 dark:bg-navy-950 border border-gold text-gold flex items-center justify-center text-xl font-black mb-4">✨</div>
+          <h3 data-i18n="f1_t" class="text-lg font-extrabold text-navy-950 dark:text-surface mb-2">تحديد الحواف بالذكاء الاصطناعي</h3>
+          <p data-i18n="f1_d" class="text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+            اكتشاف تلقائي هجين يجمع بين الرؤية الذكية وتحليل التقعّر ثلاثي الأبعاد لتحديد خط المارجن بدقة لسن واحد أو لعدة أسنان دفعة واحدة.
+          </p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="bg-surface dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 hover:border-gold transition-all card-shadow">
+          <div class="w-12 h-12 rounded-2xl bg-navy-800 dark:bg-navy-950 border border-gold text-gold flex items-center justify-center text-xl font-black mb-4">🌊</div>
+          <h3 data-i18n="f2_t" class="text-lg font-extrabold text-navy-950 dark:text-surface mb-2">فتح حافة انسيابي عضوي</h3>
+          <p data-i18n="f2_d" class="text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+            منحنى فتح متدرج (Quintic Smootherstep) مع تنعيم متكيف مع كثافة المثلثات يعطي أخدوداً سلساً من القاع حتى الزاوية العلوية دون لمس السن.
+          </p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="bg-surface dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 hover:border-gold transition-all card-shadow">
+          <div class="w-12 h-12 rounded-2xl bg-navy-800 dark:bg-navy-950 border border-gold text-gold flex items-center justify-center text-xl font-black mb-4">🖱️</div>
+          <h3 data-i18n="f3_t" class="text-lg font-extrabold text-navy-950 dark:text-surface mb-2">تحكم احترافي وسريع بالـ 3D</h3>
+          <p data-i18n="f3_d" class="text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+            تدوير بالزر الأيمن، تحريك باليمين واليسار معاً، تكبير باتجاه مؤشر الماوس، اختيار السن بزر البكرة، وحذف النقطة بـ (يسار + يمين).
+          </p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="bg-surface dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 hover:border-gold transition-all card-shadow">
+          <div class="w-12 h-12 rounded-2xl bg-navy-800 dark:bg-navy-950 border border-gold text-gold flex items-center justify-center text-xl font-black mb-4">↔️</div>
+          <h3 data-i18n="f4_t" class="text-lg font-extrabold text-navy-950 dark:text-surface mb-2">توسيع وتضييق ذكي (+ / -)</h3>
+          <p data-i18n="f4_d" class="text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+            وسّع أو ضيّق حلقة الحافة بالكامل بمقدار 0.10 مم مع الحفاظ على الشكل التشريحي للسن، مع إمكانية الرسم اليدوي الكامل من الصفر.
+          </p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="bg-surface dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 hover:border-gold transition-all card-shadow">
+          <div class="w-12 h-12 rounded-2xl bg-navy-800 dark:bg-navy-950 border border-gold text-gold flex items-center justify-center text-xl font-black mb-4">🎨</div>
+          <h3 data-i18n="f5_t" class="text-lg font-extrabold text-navy-950 dark:text-surface mb-2">دعم كامل للألوان والصيغ</h3>
+          <p data-i18n="f5_d" class="text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+            يستورد ويصدّر ملفات STL و PLY الملوّنة و OBJ مع ملفات الإكساء (MTL + Texture) مع الاستفادة من تباين لون اللثة والسن.
+          </p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="bg-surface dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 hover:border-gold transition-all card-shadow">
+          <div class="w-12 h-12 rounded-2xl bg-navy-800 dark:bg-navy-950 border border-gold text-gold flex items-center justify-center text-xl font-black mb-4">☁️</div>
+          <h3 data-i18n="f6_t" class="text-lg font-extrabold text-navy-950 dark:text-surface mb-2">تفعيل سحابي فوري بالمعرّف</h3>
+          <p data-i18n="f6_d" class="text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+            نظام ترخيص سحابي مربوط برقم الجهاز الفريد (HWID) يتيح تفعيل اشتراكك أو تجديده خلال ثوانٍ دون الحاجة لدونغل خارجي.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4-STEP WORKFLOW ==================== -->
+  <section id="workflow" class="py-16 sm:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto mb-12 space-y-3">
+        <span class="inline-block bg-navy-800 dark:bg-gold text-gold dark:text-navy-950 text-xs font-extrabold px-3.5 py-1 rounded-full" data-i18n="wf_badge">سير عمل مبسّط</span>
+        <h2 data-i18n="wf_title" class="text-2xl sm:text-3xl font-black text-navy-950 dark:text-surface">أربع خطوات واضحة من المسح إلى الحفظ</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-white dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 relative card-shadow">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-navy-800 dark:bg-gold text-gold dark:text-navy-950 font-black text-sm mb-4">1</span>
+          <h3 data-i18n="w1_t" class="text-base font-extrabold text-navy-950 dark:text-surface mb-1.5">تحميل المسح</h3>
+          <p data-i18n="w1_d" class="text-xs sm:text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">اسحب ملف STL أو PLY أو OBJ وأفلته في البرنامج ليتم تحليله فوراً.</p>
+        </div>
+
+        <div class="bg-white dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 relative card-shadow">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-navy-800 dark:bg-gold text-gold dark:text-navy-950 font-black text-sm mb-4">2</span>
+          <h3 data-i18n="w2_t" class="text-base font-extrabold text-navy-950 dark:text-surface mb-1.5">تلقائي أو يدوي</h3>
+          <p data-i18n="w2_d" class="text-xs sm:text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">اختر التحديد التلقائي بالذكاء الاصطناعي للأسنان المطلوبة أو ارسم يدوياً مباشرة.</p>
+        </div>
+
+        <div class="bg-white dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 relative card-shadow">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-navy-800 dark:bg-gold text-gold dark:text-navy-950 font-black text-sm mb-4">3</span>
+          <h3 data-i18n="w3_t" class="text-base font-extrabold text-navy-950 dark:text-surface mb-1.5">تعديل وتوسيع الحواف</h3>
+          <p data-i18n="w3_d" class="text-xs sm:text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">اسحب أي نقطة أو وسّع/ضيّق الحلقة بالكامل والتنقل بين الأسنان بزر البكرة.</p>
+        </div>
+
+        <div class="bg-white dark:bg-navy-800 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 relative card-shadow">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-mint text-navy-950 font-black text-sm mb-4">4</span>
+          <h3 data-i18n="w4_t" class="text-base font-extrabold text-navy-950 dark:text-surface mb-1.5">فتح الحافة والحفظ</h3>
+          <p data-i18n="w4_d" class="text-xs sm:text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">اختر العمق ونمط الأخدود المناسب، قارن قبل/بعد، واحفظ الملف الملوّن.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BEFORE / AFTER COMPARISON SLIDER ==================== -->
+  <section id="compare" class="py-16 sm:py-20 bg-white dark:bg-navy-900 border-y border-[#DCE2EA] dark:border-navy-700">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-10 space-y-2.5">
+        <span class="inline-block bg-gold/20 text-navy-950 dark:text-gold text-xs font-extrabold px-3.5 py-1 rounded-full" data-i18n="cmp_badge">مقارنة بصرية</span>
+        <h2 data-i18n="cmp_title" class="text-2xl sm:text-3xl font-black text-navy-950 dark:text-surface">اسحب المؤشر للمقارنة بين قبل وبعد فتح الحافة</h2>
+        <p data-i18n="cmp_sub" class="text-sm text-navy-600 dark:text-[#A6B4C4] font-medium">لاحظ كيف يتم تحرير خط النهاية اللثوي بانسيابية ناعمة مع الحفاظ على كامل تفاصيل الدعامة.</p>
+      </div>
+
+      <div id="compareBox" dir="ltr" class="relative w-full h-[360px] sm:h-[440px] rounded-[26px] overflow-hidden border-2 border-gold select-none card-shadow cursor-ew-resize bg-[#0E1520]">
+        <!-- Subtle CAD Engineering Grid Background -->
+        <div class="pointer-events-none absolute inset-0 opacity-20" style="background-image: radial-gradient(#C8A97E 1px, transparent 1px), linear-gradient(to right, rgba(200,169,126,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(200,169,126,0.12) 1px, transparent 1px); background-size: 28px 28px, 56px 56px, 56px 56px;"></div>
+
+        <!-- AFTER LAYER (Full Width Base - Right Side) -->
+        <div class="absolute inset-0 bg-gradient-to-b from-[#1A2636] via-[#131C28] to-[#0C121B] flex items-center justify-center">
+          <svg class="w-full h-full max-w-[740px]" viewBox="0 0 740 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- 3D Ceramic Tooth Shading -->
+              <linearGradient id="toothAfterGrad" x1="255" y1="90" x2="485" y2="280" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFDF8"/>
+                <stop offset="32%" stop-color="#F2E8D3"/>
+                <stop offset="75%" stop-color="#DECFA9"/>
+                <stop offset="100%" stop-color="#C3B088"/>
+              </linearGradient>
+              <radialGradient id="toothSpecAfter" cx="38%" cy="28%" r="55%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+              </radialGradient>
+              <!-- 3D Gingiva Tissue Gradient -->
+              <linearGradient id="gumAfterGrad" x1="370" y1="220" x2="370" y2="410" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#DF8389"/>
+                <stop offset="35%" stop-color="#C6666D"/>
+                <stop offset="85%" stop-color="#9B434A"/>
+                <stop offset="100%" stop-color="#7A2F36"/>
+              </linearGradient>
+              <!-- Deep Smooth Sulcus Ditch Shading -->
+              <linearGradient id="sulcusPocketGrad" x1="0" y1="230" x2="0" y2="305" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2D0E13"/>
+                <stop offset="55%" stop-color="#4A171E"/>
+                <stop offset="100%" stop-color="#6B242D"/>
+              </linearGradient>
+              <!-- Margin Glow Filter -->
+              <filter id="marginGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Sub-gingival Root Base -->
+            <path d="M266 248 L254 390 L486 390 L474 248 Z" fill="#B5A17B"/>
+
+            <!-- Crown Abutment Preparation (3D Anatomical Form) -->
+            <path d="M264 252 C266 210 274 152 284 114 C290 92 315 80 344 84 C356 86 364 90 370 90 C376 90 384 86 396 84 C425 80 450 92 456 114 C466 152 474 210 476 252 C435 268 305 268 264 252 Z" fill="url(#toothAfterGrad)" stroke="#B7A37C" stroke-width="2"/>
+            <!-- Specular Highlight on Tooth -->
+            <path d="M264 252 C266 210 274 152 284 114 C290 92 315 80 344 84 C356 86 364 90 370 90 C376 90 384 86 396 84 C425 80 450 92 456 114 C466 152 474 210 476 252 C435 268 305 268 264 252 Z" fill="url(#toothSpecAfter)"/>
+            <!-- Subtle CAD Chamfer Shoulder & Axial Contour Lines -->
+            <path d="M294 122 C320 132 420 132 446 122" stroke="#C8B692" stroke-width="1.4" stroke-opacity="0.55" stroke-dasharray="4 4"/>
+            <path d="M270 242 C310 256 430 256 470 242" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity="0.65"/>
+
+            <!-- Opened Gingiva Tissue Body -->
+            <path d="M36 266 C95 236 140 232 178 236 C196 278 214 298 238 296 C256 294 263 272 264 252 C305 268 435 268 476 252 C477 272 484 294 502 296 C526 298 544 278 562 236 C600 232 645 236 704 266 L704 405 L36 405 Z" fill="url(#gumAfterGrad)"/>
+
+            <!-- Left & Right Flowing Retracted Sulcus Pockets -->
+            <path d="M178 236 C196 278 214 298 238 296 C256 294 263 272 264 252 C250 245 212 239 178 236 Z" fill="url(#sulcusPocketGrad)"/>
+            <path d="M562 236 C544 278 526 298 502 296 C484 294 477 272 476 252 C490 245 528 239 562 236 Z" fill="url(#sulcusPocketGrad)"/>
+
+            <!-- Smooth Quintic Smootherstep Bevel Rim Highlight -->
+            <path d="M178 236 C196 278 214 298 238 296 C256 294 263 272 264 252" stroke="#F3A6AC" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M562 236 C544 278 526 298 502 296 C484 294 477 272 476 252" stroke="#F3A6AC" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- Gingival Surface Highlight -->
+            <path d="M44 263 C98 237 140 233 176 236" stroke="#F5A8AE" stroke-width="2" stroke-opacity="0.6" stroke-linecap="round"/>
+            <path d="M564 236 C600 233 642 237 696 263" stroke="#F5A8AE" stroke-width="2" stroke-opacity="0.6" stroke-linecap="round"/>
+
+            <!-- Glowing AI Detected Margin Line -->
+            <path d="M264 252 C305 268 435 268 476 252" stroke="#10B981" stroke-width="4.5" stroke-linecap="round" filter="url(#marginGlow)"/>
+            <!-- Precision Control Nodes on Margin -->
+            <circle cx="264" cy="252" r="4.5" fill="#FFFFFF" stroke="#10B981" stroke-width="2.5"/>
+            <circle cx="316" cy="261" r="4" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+            <circle cx="370" cy="264" r="4.5" fill="#FFFFFF" stroke="#10B981" stroke-width="2.5"/>
+            <circle cx="424" cy="261" r="4" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+            <circle cx="476" cy="252" r="4.5" fill="#FFFFFF" stroke="#10B981" stroke-width="2.5"/>
+          </svg>
+
+          <!-- Clean Fixed Badge (Right Side) -->
+          <div class="absolute top-4 right-4 z-10 flex items-center gap-2 bg-navy-950/90 border border-mint/70 text-mint text-xs font-black px-3.5 py-1.5 rounded-xl shadow-lg backdrop-blur-md">
+            <span class="w-2 h-2 rounded-full bg-mint"></span>
+            <span data-i18n="cmp_after_lbl">بعد (فتح الحافة الانسيابي)</span>
+          </div>
+        </div>
+
+        <!-- BEFORE LAYER (Clipped by Slider - Left Side) -->
+        <div id="beforeLayer" class="absolute inset-0 bg-gradient-to-b from-[#212E3F] via-[#17212E] to-[#0E1520] flex items-center justify-center" style="clip-path: inset(0 50% 0 0);">
+          <svg class="w-full h-full max-w-[740px]" viewBox="0 0 740 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="toothBeforeGrad" x1="255" y1="90" x2="485" y2="280" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F6EFE0"/>
+                <stop offset="45%" stop-color="#E4D6B8"/>
+                <stop offset="100%" stop-color="#C3B08A"/>
+              </linearGradient>
+              <linearGradient id="gumBeforeGrad" x1="370" y1="225" x2="370" y2="410" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#CC7278"/>
+                <stop offset="45%" stop-color="#B3585F"/>
+                <stop offset="100%" stop-color="#7B3138"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Crown Abutment Preparation (Identical Geometry) -->
+            <path d="M264 252 C266 210 274 152 284 114 C290 92 315 80 344 84 C356 86 364 90 370 90 C376 90 384 86 396 84 C425 80 450 92 456 114 C466 152 474 210 476 252 C435 268 305 268 264 252 Z" fill="url(#toothBeforeGrad)" stroke="#A79470" stroke-width="2"/>
+            <path d="M294 122 C320 132 420 132 446 122" stroke="#B7A480" stroke-width="1.4" stroke-opacity="0.5" stroke-dasharray="4 4"/>
+
+            <!-- Unopened Gingiva Pressing Tightly Against Margin -->
+            <path d="M36 266 C115 232 195 234 264 246 C305 256 435 256 476 246 C545 234 625 232 704 266 L704 405 L36 405 Z" fill="url(#gumBeforeGrad)"/>
+            <!-- Tight Crease Shadow Where Margin Is Obscured -->
+            <path d="M185 241 C218 240 245 244 264 249 C305 259 435 259 476 249 C495 244 522 240 555 241" stroke="#6E282F" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M44 263 C118 232 195 234 262 245" stroke="#E28B91" stroke-width="1.8" stroke-opacity="0.5" stroke-linecap="round"/>
+            <path d="M478 245 C545 234 622 232 696 263" stroke="#E28B91" stroke-width="1.8" stroke-opacity="0.5" stroke-linecap="round"/>
+          </svg>
+
+          <!-- Clean Fixed Badge (Left Side) -->
+          <div class="absolute top-4 left-4 z-10 flex items-center gap-2 bg-navy-950/90 border border-gold/70 text-gold text-xs font-black px-3.5 py-1.5 rounded-xl shadow-lg backdrop-blur-md">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            <span data-i18n="cmp_before_lbl">قبل (المسح الأصلي)</span>
+          </div>
+        </div>
+
+        <!-- Draggable Divider Handle -->
+        <div id="sliderHandle" class="absolute top-0 bottom-0 z-20 w-[3px] bg-gradient-to-b from-gold-light via-gold to-gold-light shadow-[0_0_16px_rgba(200,169,126,0.85)]" style="left: 50%;">
+          <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-navy-950/95 border-2 border-gold text-gold flex items-center justify-center font-black text-base shadow-[0_0_20px_rgba(0,0,0,0.65)] ring-4 ring-gold/20 transition-transform hover:scale-110">
+            ⇄
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DOWNLOAD & ACTIVATION SECTION ==================== -->
+  <section id="download" class="py-16 sm:py-24">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-white dark:bg-navy-800 border-2 border-gold rounded-[28px] p-6 sm:p-10 card-shadow relative overflow-hidden">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 bg-mint/15 text-mint text-xs font-extrabold px-3.5 py-1 rounded-lg">
+              <span>🎁</span>
+              <span data-i18n="dl_trial_badge">تجربة مجانية كاملة لمدة يوم واحد (24 ساعة)</span>
+            </div>
+
+            <h2 data-i18n="dl_title" class="text-2xl sm:text-3xl font-black text-navy-950 dark:text-surface">
+              جرّب Margin Line AI مجاناً لمدة يوم كامل
+            </h2>
+
+            <p data-i18n="dl_desc" class="text-sm sm:text-base text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+              حمّل ملف التثبيت الرسمي لنظام ويندوز واختبر البرنامج بكامل مميزاته على حالاتك الحقيقية لمدة 24 ساعة مجاناً. بعد التثبيت، انسخ رقم الجهاز (HWID) الظاهر على الشاشة وأرسله لنا عبر واتساب لتفعيل يومك المجاني فوراً.
+            </p>
+
+            <!-- File Info Box -->
+            <div class="bg-surface dark:bg-navy-950 border border-[#DCE2EA] dark:border-navy-600 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-navy-800 border border-gold text-gold flex items-center justify-center font-black text-base">EXE</div>
+                <div>
+                  <div class="font-extrabold text-sm text-navy-950 dark:text-surface" dir="ltr">MarginLineAI_Setup.rar</div>
+                  <div class="text-xs text-navy-600 dark:text-[#A6B4C4]" data-i18n="dl_meta">الإصدار 6.2 • تجربة مجانية لمدة يوم واحد • يدعم العربية والتركية والإنجليزية</div>
+                </div>
+              </div>
+              <span class="bg-mint/15 text-mint text-xs font-extrabold px-3 py-1 rounded-lg" data-i18n="dl_verified">✓ تجربة مجانية 24 ساعة</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+              <button type="button" onclick="triggerDownload()"
+                class="flex-1 inline-flex items-center justify-center gap-2 bg-navy-800 dark:bg-gold text-surface dark:text-navy-950 hover:bg-navy-950 hover:text-gold dark:hover:bg-gold-light font-extrabold text-base py-4 px-6 rounded-2xl transition-all gold-glow cursor-pointer">
+                <span data-i18n="dl_btn_main">حمّل النسخة التجريبية المجانية (يوم كامل)</span>
+                <span>↓</span>
+              </button>
+            </div>
+            <p data-i18n="dl_reassure" class="text-xs font-bold text-navy-600 dark:text-[#A6B4C4]">
+              بدون بطاقة بنكية وبدون أي التزام — جرّب السرعة والدقة بنفسك أولاً.
+            </p>
+          </div>
+
+          <!-- Activation Card -->
+          <div class="lg:col-span-5 bg-surface dark:bg-navy-950 border border-[#DCE2EA] dark:border-navy-600 rounded-[22px] p-6 space-y-4">
+            <h3 data-i18n="act_title" class="text-lg font-extrabold text-navy-950 dark:text-surface">تفعيل اليوم المجاني والدعم الفني</h3>
+            <p data-i18n="act_desc" class="text-xs sm:text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+              أرسل رقم جهازك (HWID) عبر واتساب لنفعّل لك التجربة المجانية لمدة يوم واحد فوراً:
+            </p>
+
+            <div dir="ltr" class="bg-white dark:bg-navy-800 border-2 border-gold rounded-2xl py-3 px-4 text-center text-lg font-black tracking-wider text-navy-950 dark:text-gold">
+              +90 551 888 75 05
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <a href="https://wa.me/905518887505?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%AD%D9%85%D9%84%D8%AA%20%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC%20Margin%20Line%20AI%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D8%A7%D9%84%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D8%A7%D9%84%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9%20%D9%84%D9%85%D8%AF%D8%A9%20%D9%8A%D9%88%D9%85%20%D9%88%D8%A7%D8%AD%D8%AF" target="_blank" rel="noopener"
+                class="inline-flex items-center justify-center gap-1.5 bg-gold text-navy-950 hover:bg-gold-dark font-extrabold text-xs sm:text-sm py-3 px-3 rounded-xl transition-colors">
+                <span>💬</span>
+                <span data-i18n="act_wa">تفعيل اليوم المجاني</span>
+              </a>
+              <button type="button" onclick="copyPhone()" id="copyPhoneBtn"
+                class="inline-flex items-center justify-center gap-1.5 bg-white dark:bg-navy-800 border border-[#CBD4DF] dark:border-navy-600 hover:border-gold text-navy-950 dark:text-surface font-bold text-xs sm:text-sm py-3 px-3 rounded-xl transition-colors cursor-pointer">
+                <span>📋</span>
+                <span data-i18n="act_copy">نسخ الرقم</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-white dark:bg-navy-800 border-t border-[#DCE2EA] dark:border-navy-600 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <span class="font-extrabold text-base text-navy-950 dark:text-surface">Margin Line</span>
+        <span class="bg-gold text-navy-950 text-[10px] font-black px-2 py-0.5 rounded-md">AI</span>
+        <span class="text-xs text-navy-600 dark:text-[#A6B4C4] ms-2" data-i18n="footer_copy">© 2026 جميع الحقوق محفوظة</span>
+      </div>
+
+      <div class="text-xs font-extrabold text-navy-800 dark:text-gold tracking-wide">
+        Generated by ALI/AI
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== DOWNLOAD MODAL ==================== -->
+  <div id="dlModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-navy-800 border-2 border-gold rounded-[26px] max-w-md w-full p-6 sm:p-7 card-shadow space-y-5 relative">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg font-extrabold text-navy-950 dark:text-surface">Margin Line</span>
+          <span class="bg-gold text-navy-950 text-[11px] font-black px-2 py-0.5 rounded-lg">AI</span>
+        </div>
+        <button type="button" onclick="closeModal('dlModal')" class="w-8 h-8 rounded-xl bg-surface dark:bg-navy-700 text-navy-800 dark:text-surface font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-navy-800 border border-gold text-gold flex items-center justify-center text-2xl mx-auto">↓</div>
+        <h3 data-i18n="m_dl_t" class="text-xl font-black text-navy-950 dark:text-surface">بدء تحميل النسخة التجريبية المجانية</h3>
+        <p id="dlModalMsg" data-i18n="m_dl_sub" class="text-xs sm:text-sm text-navy-600 dark:text-[#A6B4C4] leading-relaxed">
+          بعد اكتمال التحميل، شغّل ملف التثبيت ثم انسخ رقم الجهاز (HWID) وأرسله عبر واتساب لتفعيل التجربة المجانية لمدة يوم واحد فوراً.
+        </p>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-surface dark:bg-navy-950 overflow-hidden">
+        <div id="dlFakeBar" class="h-full bg-gold transition-all duration-700" style="width: 100%;"></div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <a id="directAnchor" href="https://github.com/alinakib205-gif/MarginLineAI-Release/releases/download/v6.2/MarginLineAI_Setup.rar" download="MarginLineAI_Setup.rar"
+          class="w-full text-center bg-navy-800 dark:bg-gold text-surface dark:text-navy-950 font-extrabold text-sm py-3.5 rounded-2xl hover:opacity-95 transition-opacity">
+          <span data-i18n="m_dl_retry">اضغط هنا إذا لم يبدأ التحميل تلقائياً</span>
+        </a>
+        <a href="https://wa.me/905518887505?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%AD%D9%85%D9%84%D8%AA%20%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC%20Margin%20Line%20AI%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D8%A7%D9%84%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%20%D8%A7%D9%84%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9%20%D9%84%D9%85%D8%AF%D8%A9%20%D9%8A%D9%88%D9%85%20%D9%88%D8%A7%D8%AD%D8%AF" target="_blank" rel="noopener"
+          class="w-full text-center bg-surface dark:bg-navy-700 border border-gold text-navy-950 dark:text-gold font-bold text-sm py-3 rounded-2xl">
+          💬 <span data-i18n="m_dl_wa">إرسال رقم الجهاز لتفعيل اليوم المجاني (واتساب)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    // ==================== MULTILINGUAL DICTIONARY ====================
+    const I18N = {
+      ar: {
+        nav_features: "المميزات",
+        nav_workflow: "خطوات العمل",
+        nav_compare: "مقارنة قبل / بعد",
+        nav_download: "التحميل والتجربة",
+        nav_cta: "جرّب مجاناً ↓",
+        hero_pill: "تجربة مجانية كاملة لمدة يوم واحد • أحدث تقنيات الذكاء الاصطناعي",
+        hero_title: "تحديد الحواف وفتح الحافة اللثوية بالذكاء الاصطناعي بدقة وانسيابية فائقة",
+        hero_sub: "برنامج Margin Line AI يحلّل مسوحات الفم ثلاثية الأبعاد (STL / Colored PLY / Textured OBJ)، يكتشف خط النهاية (Margin Line) حول سن واحد أو عدة أسنان في ثوانٍ، ويفتح الحافة بانسيابية عضوية ناعمة دون أي مساس بتحضير السن.",
+        hero_dl_btn: "حمّل النسخة التجريبية المجانية (يوم كامل)",
+        hero_wa_btn: "تفعيل بضغطة زر عبر واتساب",
+        hero_micro: "✓ تجربة مجانية كاملة لمدة يوم واحد (24 ساعة) على جهازك — بدون أي التزام مسبق",
+        stat_sec: "ثوانٍ",
+        stat_1: "اكتشاف وفتح الحافة",
+        stat_2_val: "مرن وذكي",
+        stat_2: "تحكم مرن وذكي بعمق الأخدود",
+        stat_3: "حماية كاملة لتحضير السن",
+        demo_win: "معاينة 3D تفاعلية حية • UpperJaw_Prep.ply",
+        demo_badge: "3D تفاعلي",
+        demo_orbit_hint: "اسحب للتدوير • عجلة للتكبير",
+        demo_s1: "1. المسح الأصلي",
+        demo_s2: "2. تحديد الحافة",
+        demo_s3: "3. فتح الحافة",
+        demo_profile_lbl: "شكل الأخدود الانسيابي:",
+        prof_thin: "رفيع (Thin)",
+        prof_normal: "عادي (Normal)",
+        feat_badge: "تقنيات هندسية متقدمة",
+        feat_title: "تقنيات ذكية تختصر وقت العمل",
+        feat_sub: "صُمم بعناية ليعطيك نتائج جاهزة للتصميم مباشرة بأعلى دقة وانسيابية على الحواف اللثوية.",
+        f1_t: "تحديد الحواف بالذكاء الاصطناعي",
+        f1_d: "اكتشاف تلقائي هجين يجمع بين الرؤية الذكية وتحليل التقعّر ثلاثي الأبعاد لتحديد خط المارجن بدقة لسن واحد أو لعدة أسنان دفعة واحدة.",
+        f2_t: "فتح حافة انسيابي عضوي",
+        f2_d: "منحنى فتح متدرج (Quintic Smootherstep) مع تنعيم متكيف مع كثافة المثلثات يعطي أخدوداً سلساً من القاع حتى الزاوية العلوية دون لمس السن.",
+        f3_t: "تحكم احترافي وسريع بالـ 3D",
+        f3_d: "تدوير بالزر الأيمن، تحريك باليمين واليسار معاً، تكبير باتجاه مؤشر الماوس، اختيار السن بزر البكرة، وحذف النقطة بـ (يسار + يمين).",
+        f4_t: "توسيع وتضييق ذكي (+ / -)",
+        f4_d: "وسّع أو ضيّق حلقة الحافة بالكامل بمقدار 0.10 مم مع الحفاظ على الشكل التشريحي للسن، مع إمكانية الرسم اليدوي الكامل من الصفر.",
+        f5_t: "دعم كامل للألوان والصيغ",
+        f5_d: "يستورد ويصدّر ملفات STL و PLY الملوّنة و OBJ مع ملفات الإكساء (MTL + Texture) مع الاستفادة من تباين لون اللثة والسن.",
+        f6_t: "تفعيل سحابي فوري بالمعرّف",
+        f6_d: "نظام ترخيص سحابي مربوط برقم الجهاز الفريد (HWID) يتيح تفعيل تجربتك المجانية أو اشتراكك خلال ثوانٍ دون دونغل خارجي.",
+        wf_badge: "سير عمل مبسّط",
+        wf_title: "أربع خطوات واضحة من المسح إلى الحفظ",
+        w1_t: "تحميل المسح",
+        w1_d: "اسحب ملف STL أو PLY أو OBJ وأفلته في البرنامج ليتم تحليله فوراً.",
+        w2_t: "تلقائي أو يدوي",
+        w2_d: "اختر التحديد التلقائي بالذكاء الاصطناعي للأسنان المطلوبة أو ارسم يدوياً مباشرة.",
+        w3_t: "تعديل وتوسيع الحواف",
+        w3_d: "اسحب أي نقطة أو وسّع/ضيّق الحلقة بالكامل والتنقل بين الأسنان بزر البكرة.",
+        w4_t: "فتح الحافة والحفظ",
+        w4_d: "اختر العمق ونمط الأخدود المناسب، قارن قبل/بعد، واحفظ الملف الملوّن.",
+        cmp_badge: "مقارنة بصرية",
+        cmp_title: "اسحب المؤشر للمقارنة بين قبل وبعد فتح الحافة",
+        cmp_sub: "لاحظ كيف يتم تحرير خط النهاية اللثوي بانسيابية ناعمة مع الحفاظ على كامل تفاصيل الدعامة.",
+        cmp_after_lbl: "بعد (فتح الحافة الانسيابي)",
+        cmp_before_lbl: "قبل (المسح الأصلي)",
+        dl_trial_badge: "تجربة مجانية كاملة لمدة يوم واحد (24 ساعة)",
+        dl_title: "جرّب Margin Line AI مجاناً لمدة يوم كامل",
+        dl_desc: "حمّل ملف التثبيت الرسمي لنظام ويندوز واختبر البرنامج بكامل مميزاته على حالاتك الحقيقية لمدة 24 ساعة مجاناً. بعد التثبيت، انسخ رقم الجهاز (HWID) الظاهر على الشاشة وأرسله لنا عبر واتساب لتفعيل يومك المجاني فوراً.",
+        dl_meta: "الإصدار 6.2 • تجربة مجانية لمدة يوم واحد • يدعم العربية والتركية والإنجليزية",
+        dl_verified: "✓ تجربة مجانية 24 ساعة",
+        dl_btn_main: "حمّل النسخة التجريبية المجانية (يوم كامل)",
+        dl_reassure: "بدون بطاقة بنكية وبدون أي التزام — جرّب السرعة والدقة بنفسك أولاً.",
+        act_title: "تفعيل اليوم المجاني والدعم الفني",
+        act_desc: "أرسل رقم جهازك (HWID) عبر واتساب لنفعّل لك التجربة المجانية لمدة يوم واحد فوراً:",
+        act_wa: "تفعيل اليوم المجاني",
+        act_copy: "نسخ الرقم",
+        act_copied: "✓ تم النسخ",
+        footer_copy: "© 2026 جميع الحقوق محفوظة",
+        m_dl_t: "بدء تحميل النسخة التجريبية المجانية",
+        m_dl_sub: "بعد اكتمال التحميل، شغّل ملف التثبيت ثم انسخ رقم الجهاز (HWID) وأرسله عبر واتساب لتفعيل التجربة المجانية لمدة يوم واحد فوراً.",
+        m_dl_retry: "اضغط هنا إذا لم يبدأ التحميل تلقائياً",
+        m_dl_wa: "إرسال رقم الجهاز لتفعيل اليوم المجاني (واتساب)",
+        theme_dark: "🌙 داكن",
+        theme_light: "☀️ فاتح",
+      },
+      tr: {
+        nav_features: "Özellikler",
+        nav_workflow: "Çalışma Akışı",
+        nav_compare: "Önce / Sonra",
+        nav_download: "Ücretsiz Dene",
+        nav_cta: "Ücretsiz Dene ↓",
+        hero_pill: "1 Günlük Tam Ücretsiz Deneme • Yeni Nesil Yapay Zeka Teknolojisi",
+        hero_title: "Yapay Zeka ile Kusursuz Kenar Tespiti ve Akıcı Kole Açma",
+        hero_sub: "Margin Line AI; 3B ağız içi taramaları (STL / Renkli PLY / Dokulu OBJ) analiz eder, tek veya çoklu dişlerde kole sınırını saniyeler içinde bulur ve diş kesimine dokunmadan pürüzsüz bir diş eti oluğu açar.",
+        hero_dl_btn: "Ücretsiz Deneme Sürümünü İndir (1 Gün)",
+        hero_wa_btn: "WhatsApp ile 1 Günlük Deneme Al",
+        hero_micro: "✓ Bilgisayarınızda 24 saat boyunca tam ücretsiz deneme — hiçbir taahhüt yok",
+        stat_sec: "sn",
+        stat_1: "Kenar tespiti ve kole açma",
+        stat_2_val: "Akıllı Kontrol",
+        stat_2: "Esnek ve akıllı oluk derinliği kontrolü",
+        stat_3: "Diş preparasyonu koruması",
+        demo_win: "Canlı 3D Etkileşimli Önizleme • UpperJaw_Prep.ply",
+        demo_badge: "3D Etkileşimli",
+        demo_orbit_hint: "Döndürmek için sürükle • Yakınlaştırmak için kaydır",
+        demo_s1: "1. Orijinal Tarama",
+        demo_s2: "2. Kenar Tespiti",
+        demo_s3: "3. Kole Açma",
+        demo_profile_lbl: "Akıcı Oluk Profili:",
+        prof_thin: "İnce (Thin)",
+        prof_normal: "Normal",
+        feat_badge: "Gelişmiş Mühendislik",
+        feat_title: "Diş Laboratuvarının İhtiyacı Olan Her Şey Tek Araçta",
+        feat_sub: "CAD tasarımına doğrudan hazır, yüksek hassasiyetli ve akıcı diş eti sınırları üretmek için tasarlandı.",
+        f1_t: "Yapay Zeka Kenar Tespiti",
+        f1_d: "Görüntü işleme ve 3B yüzey eğrilik analizini birleştirerek tek veya birden fazla dişte bitim sınırını saniyeler içinde bulur.",
+        f2_t: "Akıcı Organik Kole Açma",
+        f2_d: "Kademeli yumuşatma profili sayesinde tabandan üst kenara kadar keskin köşe bırakmadan pürüzsüz bir oluk oluşturur.",
+        f3_t: "Hızlı 3B Görünüm Kontrolü",
+        f3_d: "Sağ tıkla döndürme, Sol+Sağ ile kaydırma, imlece yakınlaştırma, orta tuşla diş seçimi ve Sol+Sağ ile nokta silme.",
+        f4_t: "Akıllı Genişletme / Daraltma (+/-)",
+        f4_d: "Diş formunu koruyarak tüm kenar hattını 0.10 mm adımlarla genişletin veya daraltın; dilerseniz sıfırdan manuel çizin.",
+        f5_t: "Tam Renk ve Format Desteği",
+        f5_d: "STL, renkli PLY ve kaplamalı OBJ/MTL dosyalarını destekler; diş ve diş eti renk sınırından yararlanır.",
+        f6_t: "Anında Bulut Lisanslama",
+        f6_d: "Bilgisayarınıza özel Donanım Kimliği (HWID) ile dongle gerektirmeden saniyeler içinde çevrimiçi aktivasyon.",
+        wf_badge: "Basit İş Akışı",
+        wf_title: "Taramadan Kaydetmeye 4 Net Adım",
+        w1_t: "Taramayı Yükle",
+        w1_d: "STL, PLY veya OBJ dosyasını sürükleyip bırakın, anında analiz edilsin.",
+        w2_t: "Otomatik veya Manuel",
+        w2_d: "Yapay zeka ile otomatik tespiti seçin veya doğrudan manuel çizime başlayın.",
+        w3_t: "Kenarları Düzenle",
+        w3_d: "Noktaları sürükleyin, hattı genişletin/daraltın ve orta tuşla dişler arasında geçin.",
+        w4_t: "Kole Aç ve Kaydet",
+        w4_d: "Uygun oluk derinliği ve profilini seçin, önce/sonra karşılaştırın ve renkli kaydedin.",
+        cmp_badge: "Görsel Karşılaştırma",
+        cmp_title: "Kole Açma Öncesi ve Sonrasını Karşılaştırın",
+        cmp_sub: "Preparasyona zarar vermeden diş eti sınırının nasıl pürüzsüzce açıldığını inceleyin.",
+        cmp_after_lbl: "Sonra (Akıcı Kole Açılmış)",
+        cmp_before_lbl: "Önce (Orijinal Tarama)",
+        dl_trial_badge: "1 Günlük Tam Ücretsiz Deneme (24 Saat)",
+        dl_title: "Margin Line AI'yı 1 Gün Boyunca Ücretsiz Deneyin",
+        dl_desc: "Windows 10/11 kurulum dosyasını indirin ve gerçek vakalarınızda 24 saat boyunca tüm özellikleri ücretsiz test edin. Kurulumdan sonra ekrandaki HWID kodunu WhatsApp ile gönderin, ücretsiz denemenizi hemen başlatalım.",
+        dl_meta: "Sürüm 6.2 • 1 Gün Ücretsiz Deneme • Arapça, Türkçe ve İngilizce",
+        dl_verified: "✓ 24 Saat Ücretsiz Deneme",
+        dl_btn_main: "Ücretsiz Deneme Sürümünü İndir (1 Gün)",
+        dl_reassure: "Kredi kartı gerekmez, hiçbir taahhüt yok — hızı ve hassasiyeti kendiniz görün.",
+        act_title: "Ücretsiz Deneme Aktivasyonu ve Destek",
+        act_desc: "1 günlük ücretsiz denemenizi anında başlatmak için cihaz kimliğinizi (HWID) WhatsApp üzerinden gönderin:",
+        act_wa: "1 Günlük Deneme Al",
+        act_copy: "Numarayı Kopyala",
+        act_copied: "✓ Kopyalandı",
+        footer_copy: "© 2026 Tüm Hakları Saklıdır",
+        m_dl_t: "Ücretsiz Deneme Sürümü İndiriliyor",
+        m_dl_sub: "İndirme tamamlandığında kurulumu çalıştırın ve ekrandaki HWID kodunu WhatsApp ile göndererek 1 günlük ücretsiz denemenizi başlatın.",
+        m_dl_retry: "İndirme otomatik başlamazsa buraya tıklayın",
+        m_dl_wa: "1 Günlük Ücretsiz Deneme İçin HWID Gönder",
+        theme_dark: "🌙 Koyu",
+        theme_light: "☀️ Açık",
+      },
+      en: {
+        nav_features: "Features",
+        nav_workflow: "Workflow",
+        nav_compare: "Before & After",
+        nav_download: "Free Trial",
+        nav_cta: "Try Free ↓",
+        hero_pill: "Full 1-Day Free Trial • Next-Gen AI for Digital Dental CAD-CAM",
+        hero_title: "AI-Powered Crown Margin Detection & Flowing Organic Kole Opening",
+        hero_sub: "Margin Line AI analyzes 3D intraoral scans (STL / Colored PLY / Textured OBJ), detects crown finish lines across single or multiple abutments in seconds, and opens a silky smooth gingival sulcus without touching the tooth preparation.",
+        hero_dl_btn: "Download Free 1-Day Trial",
+        hero_wa_btn: "Activate Free Day via WhatsApp",
+        hero_micro: "✓ Full 24-hour free trial on your own workstation — zero commitment",
+        stat_sec: "sec",
+        stat_1: "Margin detection & kole opening",
+        stat_2_val: "Smart Control",
+        stat_2: "Flexible & intelligent sulcus depth control",
+        stat_3: "Tooth preparation protection",
+        demo_win: "Interactive 3D Live Preview • UpperJaw_Prep.ply",
+        demo_badge: "3D Interactive",
+        demo_orbit_hint: "Drag to rotate • Scroll to zoom",
+        demo_s1: "1. Raw Scan",
+        demo_s2: "2. Margin Line",
+        demo_s3: "3. Open Kole",
+        demo_profile_lbl: "Flowing Groove Profile:",
+        prof_thin: "Thin",
+        prof_normal: "Normal",
+        feat_badge: "Precision Dental CAD Engine",
+        feat_title: "Everything a Dental Lab Needs in One Ultra-Fast Tool",
+        feat_sub: "Engineered to deliver CAD-ready scans with smooth, organic gingival margins in seconds.",
+        f1_t: "AI Margin Line Detection",
+        f1_d: "Hybrid vision and 3D geodesic sulcus analysis accurately traces finish lines around single or multiple prepared teeth simultaneously.",
+        f2_t: "Flowing Organic Kole Opening",
+        f2_d: "Quintic smootherstep profile with mesh-adaptive bevel smoothing creates a silky channel from floor to upper rim without touching the abutment.",
+        f3_t: "Pro 3D Viewport Controls",
+        f3_d: "Right-drag rotate, Left+Right pan, zoom-to-cursor, middle-click quick tooth selection, and Left-hold + Right-click point deletion.",
+        f4_t: "Smart Margin Offset (+ / -)",
+        f4_d: "Expand or shrink the entire margin contour by 0.10 mm steps while preserving exact tooth anatomy, or draw manually from scratch.",
+        f5_t: "Full Color & Format Support",
+        f5_d: "Imports and exports STL, vertex-colored PLY, and texture-mapped OBJ/MTL scans utilizing tooth-gingiva color contrast.",
+        f6_t: "Instant Cloud HWID Licensing",
+        f6_d: "Hardware-locked cloud licensing activates your free trial or license in seconds—no physical USB dongle required.",
+        wf_badge: "Streamlined Workflow",
+        wf_title: "Four Simple Steps from Scan to Export",
+        w1_t: "Load Scan",
+        w1_d: "Drag and drop an STL, PLY, or OBJ scan for instant 3D mesh analysis.",
+        w2_t: "Auto or Manual",
+        w2_d: "Run AI auto-detection on selected teeth or trace the margin line manually.",
+        w3_t: "Refine & Offset",
+        w3_d: "Drag control points, expand/shrink the loop, and middle-click to switch teeth.",
+        w4_t: "Open Kole & Save",
+        w4_d: "Choose your preferred sulcus depth and profile, verify Before/After, and export.",
+        cmp_badge: "Visual Verification",
+        cmp_title: "Drag the Slider to Compare Before & After",
+        cmp_sub: "See how the gingival margin is cleanly exposed with a smooth rounded profile while preserving the abutment.",
+        cmp_after_lbl: "After (Flowing Kole Opened)",
+        cmp_before_lbl: "Before (Raw Scan)",
+        dl_trial_badge: "Full 1-Day Free Trial (24 Hours)",
+        dl_title: "Try Margin Line AI Free for a Full Day",
+        dl_desc: "Download the official Windows 10/11 installer and test every feature on your own real dental scans for 24 hours free. After installing, copy your Hardware ID (HWID) and send it via WhatsApp to unlock your free day immediately.",
+        dl_meta: "Version 6.2 • 1-Day Free Trial • Arabic, Turkish & English",
+        dl_verified: "✓ 24-Hour Free Trial",
+        dl_btn_main: "Download Free 1-Day Trial",
+        dl_reassure: "No credit card and no commitment — experience the speed and precision firsthand.",
+        act_title: "Free Trial Activation & Support",
+        act_desc: "Send your Hardware ID (HWID) via WhatsApp to activate your 1-day free trial immediately:",
+        act_wa: "Activate Free Day",
+        act_copy: "Copy Number",
+        act_copied: "✓ Copied",
+        footer_copy: "© 2026 All Rights Reserved",
+        m_dl_t: "Downloading Free 1-Day Trial",
+        m_dl_sub: "Once downloaded, run the installer, copy your Hardware ID (HWID), and send it via WhatsApp to activate your 1-day free trial immediately.",
+        m_dl_retry: "Click here if download does not start automatically",
+        m_dl_wa: "Send HWID via WhatsApp for Free 1-Day Trial",
+        theme_dark: "🌙 Dark",
+        theme_light: "☀️ Light",
+      }
+    };
+
+    let currentLang = "ar";
+    let isDark = false;
+    let demoStage = 3;
+    let demoProfile = "thin";
+
+    // ==================== THEME & LANGUAGE ====================
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const dict = I18N[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      updateThemeBtnLabel();
+    }
+
+    function updateThemeBtnLabel() {
+      const dict = I18N[currentLang];
+      document.getElementById("themeBtn").textContent = isDark ? dict.theme_light : dict.theme_dark;
+    }
+
+    document.getElementById("langSelect").addEventListener("change", (e) => {
+      applyLanguage(e.target.value);
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      isDark = !isDark;
+      document.documentElement.classList.toggle("dark", isDark);
+      updateThemeBtnLabel();
+      updateThreeSceneBackground();
+    });
+
+    // ==================== TRUE 3D WEBGL DENTAL ABUTMENT & KOLE VIEWPORT ====================
+    let scene, camera, renderer, dentalGroup, gingivaGeo, gingivaBasePos, gingivaBaseCol, marginGroup;
+    let targetKoleAmount = 1.0, currentKoleAmount = 1.0;
+    let targetProfileWidth = 0.34, currentProfileWidth = 0.34;
+    let rotX = 0.62, rotY = 0.35, camDist = 6.2;
+    let isOrbiting = false, prevPointer = { x: 0, y: 0 }, autoSpin = true;
+
+    function toothContourRadius(theta) {
+      return 1.38 + 0.16 * Math.cos(2 * theta) + 0.06 * Math.sin(3 * theta) + 0.04 * Math.cos(theta);
+    }
+
+    function marginHeight(theta) {
+      return 0.18 + 0.14 * Math.cos(2 * theta) + 0.04 * Math.sin(theta);
+    }
+
+    function initThreeViewport() {
+      const container = document.getElementById("threeViewport");
+      if (!container || typeof THREE === "undefined") return;
+
+      const w = container.clientWidth || 520;
+      const h = container.clientHeight || 320;
+
+      scene = new THREE.Scene();
+      updateThreeSceneBackground();
+
+      camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const amb = new THREE.AmbientLight(0xffffff, 0.62);
+      scene.add(amb);
+
+      const keyLight = new THREE.DirectionalLight(0xfff8ee, 0.95);
+      keyLight.position.set(4.5, 7.5, 5.0);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xc8a97e, 0.45);
+      fillLight.position.set(-5.0, 4.0, -3.5);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0x9ec5ff, 0.30);
+      rimLight.position.set(0, -4.0, 5.0);
+      scene.add(rimLight);
+
+      dentalGroup = new THREE.Group();
+      scene.add(dentalGroup);
+
+      const radSegs = 96, heightSegs = 36;
+      const toothGeo = new THREE.BufferGeometry();
+      const tVerts = [];
+      const tIndices = [];
+
+      for (let iy = 0; iy <= heightSegs; iy++) {
+        const v = iy / heightSegs;
+        for (let ix = 0; ix <= radSegs; ix++) {
+          const u = ix / radSegs;
+          const theta = u * Math.PI * 2;
+          const rBase = toothContourRadius(theta);
+          const yMargin = marginHeight(theta);
+
+          let r, y;
+          if (v < 0.15) {
+            const t = v / 0.15;
+            r = rBase * (0.93 + 0.07 * t);
+            y = yMargin - 0.35 * (1 - t);
+          } else if (v < 0.72) {
+            const t = (v - 0.15) / 0.57;
+            const taper = 1.0 - 0.18 * t - 0.03 * Math.sin(t * Math.PI);
+            const flute = 0.025 * Math.sin(4 * theta) * Math.sin(t * Math.PI);
+            r = rBase * taper + flute;
+            y = yMargin + t * 1.48;
+          } else {
+            const t = (v - 0.72) / 0.28;
+            const smoothCap = Math.cos(t * Math.PI * 0.5);
+            const rTop = rBase * 0.82;
+            r = rTop * smoothCap;
+            const cusp = 0.11 * Math.cos(2 * theta) * Math.sin(t * Math.PI) - 0.07 * (1 - t * t);
+            y = yMargin + 1.48 + 0.22 * Math.sin(t * Math.PI * 0.5) + cusp * smoothCap;
+          }
+          tVerts.push(r * Math.cos(theta), y, r * Math.sin(theta));
+        }
+      }
+
+      for (let iy = 0; iy < heightSegs; iy++) {
+        for (let ix = 0; ix < radSegs; ix++) {
+          const a = iy * (radSegs + 1) + ix;
+          const b = a + 1;
+          const c = (iy + 1) * (radSegs + 1) + ix;
+          const d = c + 1;
+          tIndices.push(a, c, b, b, c, d);
+        }
+      }
+      toothGeo.setAttribute("position", new THREE.Float32BufferAttribute(tVerts, 3));
+      toothGeo.setIndex(tIndices);
+      toothGeo.computeVertexNormals();
+
+      const toothMat = new THREE.MeshStandardMaterial({
+        color: 0xe8dec8,
+        roughness: 0.36,
+        metalness: 0.04,
+      });
+      const toothMesh = new THREE.Mesh(toothGeo, toothMat);
+      dentalGroup.add(toothMesh);
+
+      const gRadSegs = 112, gRingSegs = 44;
+      gingivaGeo = new THREE.BufferGeometry();
+      const gVerts = [];
+      const gCols = [];
+      const gIndices = [];
+
+      const gumPink = new THREE.Color(0xd27a80);
+      for (let ir = 0; ir <= gRingSegs; ir++) {
+        const s = ir / gRingSegs;
+        for (let ix = 0; ix <= gRadSegs; ix++) {
+          const theta = (ix / gRadSegs) * Math.PI * 2;
+          const rMargin = toothContourRadius(theta) * 0.985;
+          const yMargin = marginHeight(theta);
+
+          const distOut = s * 2.15;
+          const r = rMargin + distOut;
+          const roll = 0.09 * Math.sin(Math.min(s * 3.2, 1.0) * Math.PI) * (1 - s * 0.5);
+          const wave = 0.035 * Math.sin(5 * theta) * s;
+          const y = yMargin + 0.02 + roll - 0.42 * Math.pow(s, 1.35) + wave;
+
+          gVerts.push(r * Math.cos(theta), y, r * Math.sin(theta));
+          gCols.push(gumPink.r, gumPink.g, gumPink.b);
+        }
+      }
+
+      for (let ir = 0; ir < gRingSegs; ir++) {
+        for (let ix = 0; ix < gRadSegs; ix++) {
+          const a = ir * (gRadSegs + 1) + ix;
+          const b = a + 1;
+          const c = (ir + 1) * (gRadSegs + 1) + ix;
+          const d = c + 1;
+          gIndices.push(a, b, c, b, d, c);
+        }
+      }
+
+      gingivaGeo.setAttribute("position", new THREE.Float32BufferAttribute(gVerts, 3));
+      gingivaGeo.setAttribute("color", new THREE.Float32BufferAttribute(gCols, 3));
+      gingivaGeo.setIndex(gIndices);
+      gingivaGeo.computeVertexNormals();
+
+      gingivaBasePos = new Float32Array(gVerts);
+      gingivaBaseCol = new Float32Array(gCols);
+
+      const gingivaMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.42,
+        metalness: 0.02,
+      });
+      const gingivaMesh = new THREE.Mesh(gingivaGeo, gingivaMat);
+      dentalGroup.add(gingivaMesh);
+
+      marginGroup = new THREE.Group();
+      const curvePts = [];
+      const nLoop = 64;
+      for (let i = 0; i < nLoop; i++) {
+        const th = (i / nLoop) * Math.PI * 2;
+        const r = toothContourRadius(th) * 1.003;
+        const y = marginHeight(th) + 0.012;
+        curvePts.push(new THREE.Vector3(r * Math.cos(th), y, r * Math.sin(th)));
+      }
+      const closedCurve = new THREE.CatmullRomCurve3(curvePts, true);
+      const tubeGeo = new THREE.TubeGeometry(closedCurve, 128, 0.026, 12, true);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+      });
+      marginGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+      const sphereGeo = new THREE.SphereGeometry(0.052, 16, 16);
+      const sphereMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xc8a97e,
+        emissiveIntensity: 0.25,
+        roughness: 0.2,
+      });
+      for (let i = 0; i < 14; i++) {
+        const pt = closedCurve.getPointAt(i / 14);
+        const sp = new THREE.Mesh(sphereGeo, sphereMat);
+        sp.position.copy(pt);
+        marginGroup.add(sp);
+      }
+      dentalGroup.add(marginGroup);
+
+      const dom = renderer.domElement;
+      dom.addEventListener("mousedown", (e) => {
+        isOrbiting = true;
+        autoSpin = false;
+        prevPointer = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!isOrbiting) return;
+        const dx = e.clientX - prevPointer.x;
+        const dy = e.clientY - prevPointer.y;
+        prevPointer = { x: e.clientX, y: e.clientY };
+        rotY += dx * 0.01;
+        rotX = Math.max(0.18, Math.min(1.42, rotX + dy * 0.008));
+        updateCameraPosition();
+      });
+      window.addEventListener("mouseup", () => { isOrbiting = false; });
+
+      dom.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          isOrbiting = true;
+          autoSpin = false;
+          prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      dom.addEventListener("touchmove", (e) => {
+        if (!isOrbiting || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - prevPointer.x;
+        const dy = e.touches[0].clientY - prevPointer.y;
+        prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        rotY += dx * 0.012;
+        rotX = Math.max(0.18, Math.min(1.42, rotX + dy * 0.009));
+        updateCameraPosition();
+      }, { passive: true });
+      dom.addEventListener("touchend", () => { isOrbiting = false; });
+
+      dom.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        camDist = Math.max(3.8, Math.min(9.2, camDist + e.deltaY * 0.004));
+        updateCameraPosition();
+      }, { passive: false });
+
+      window.addEventListener("resize", () => {
+        if (!renderer || !container) return;
+        const nw = container.clientWidth || 520;
+        const nh = container.clientHeight || 320;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      });
+
+      animateThree();
+    }
+
+    function updateThreeSceneBackground() {
+      if (!scene) return;
+      scene.background = new THREE.Color(isDark ? 0x111927 : 0x1d2b3a);
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      const y = camDist * Math.sin(rotX) + 0.45;
+      const rHoriz = camDist * Math.cos(rotX);
+      camera.position.set(rHoriz * Math.sin(rotY), y, rHoriz * Math.cos(rotY));
+      camera.lookAt(0, 0.55, 0);
+    }
+
+    function applyKoleMorph(amount, widthScale) {
+      if (!gingivaGeo || !gingivaBasePos) return;
+      const posAttr = gingivaGeo.attributes.position;
+      const colAttr = gingivaGeo.attributes.color;
+      const pos = posAttr.array;
+      const col = colAttr.array;
+
+      const gRadSegs = 112, gRingSegs = 44;
+      const depthMax = 0.42 * amount;
+      const radialOutMax = (widthScale > 0.45 ? 0.24 : 0.13) * amount;
+
+      for (let ir = 0; ir <= gRingSegs; ir++) {
+        const s = ir / gRingSegs;
+        const distOut = s * 2.15;
+        const t = Math.min(1.0, Math.max(0.0, (distOut - 0.03) / widthScale));
+        const quintic = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+        const prof = 1.0 - quintic;
+
+        for (let ix = 0; ix <= gRadSegs; ix++) {
+          const idx = (ir * (gRadSegs + 1) + ix) * 3;
+          const bx = gingivaBasePos[idx];
+          const by = gingivaBasePos[idx + 1];
+          const bz = gingivaBasePos[idx + 2];
+
+          const rHoriz = Math.hypot(bx, bz) || 1;
+          const ux = bx / rHoriz;
+          const uz = bz / rHoriz;
+
+          pos[idx] = bx + ux * (radialOutMax * prof);
+          pos[idx + 1] = by - depthMax * prof;
+          pos[idx + 2] = bz + uz * (radialOutMax * prof);
+
+          const shade = 1.0 - 0.26 * prof * amount;
+          col[idx] = gingivaBaseCol[idx] * shade;
+          col[idx + 1] = gingivaBaseCol[idx + 1] * (shade * 0.94);
+          col[idx + 2] = gingivaBaseCol[idx + 2] * (shade * 0.96);
+        }
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+      gingivaGeo.computeVertexNormals();
+    }
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      if (!renderer || !scene || !camera) return;
+
+      if (autoSpin) {
+        rotY += 0.0045;
+        updateCameraPosition();
+      }
+
+      const diffK = targetKoleAmount - currentKoleAmount;
+      const diffW = targetProfileWidth - currentProfileWidth;
+      if (Math.abs(diffK) > 0.001 || Math.abs(diffW) > 0.001) {
+        currentKoleAmount += diffK * 0.14;
+        currentProfileWidth += diffW * 0.14;
+        applyKoleMorph(currentKoleAmount, currentProfileWidth);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function renderDemoVisualizer() {
+      const hudTag = document.getElementById("hudModeTag");
+
+      [1, 2, 3].forEach((s) => {
+        const btn = document.getElementById("stageBtn" + s);
+        if (s === demoStage) {
+          btn.className = "py-2 px-2.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer bg-gold text-navy-950 border-gold-light";
+        } else {
+          btn.className = "py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-navy-900/80 text-[#A6B4C4] border-navy-600 hover:border-gold";
+        }
+      });
+
+      if (marginGroup) {
+        marginGroup.visible = demoStage >= 2;
+      }
+      targetKoleAmount = demoStage === 3 ? 1.0 : 0.0;
+      targetProfileWidth = demoProfile === "normal" ? 0.56 : 0.34;
+
+      if (demoStage === 1) hudTag.textContent = "3D Raw Intraoral Scan";
+      else if (demoStage === 2) hudTag.textContent = "3D AI Margin Line";
+      else hudTag.textContent = `3D Flowing Kole (${demoProfile.toUpperCase()})`;
+    }
+
+    function setDemoStage(s) {
+      demoStage = s;
+      renderDemoVisualizer();
+    }
+
+    function setDemoProfile(p) {
+      demoProfile = p;
+      const tBtn = document.getElementById("profThin");
+      const nBtn = document.getElementById("profNormal");
+      const activeCls = "px-4 py-1.5 rounded-xl text-xs font-extrabold bg-navy-800 dark:bg-gold text-gold dark:text-navy-950 border border-gold cursor-pointer transition-all";
+      const idleCls = "px-4 py-1.5 rounded-xl text-xs font-bold bg-surface dark:bg-navy-700 text-navy-800 dark:text-surface border border-[#CBD4DF] dark:border-navy-600 cursor-pointer transition-all";
+      tBtn.className = p === "thin" ? activeCls : idleCls;
+      nBtn.className = p === "normal" ? activeCls : idleCls;
+      if (demoStage !== 3) demoStage = 3;
+      renderDemoVisualizer();
+    }
+
+    // ==================== BEFORE / AFTER COMPARISON SLIDER ====================
+    const compareBox = document.getElementById("compareBox");
+    const beforeLayer = document.getElementById("beforeLayer");
+    const sliderHandle = document.getElementById("sliderHandle");
+    let isSliding = false;
+
+    function updateCompareSlider(clientX) {
+      const rect = compareBox.getBoundingClientRect();
+      let ratio = (clientX - rect.left) / rect.width;
+      ratio = Math.max(0.05, Math.min(0.95, ratio));
+      const pct = (ratio * 100).toFixed(2);
+      beforeLayer.style.clipPath = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
+      sliderHandle.style.left = `${pct}%`;
+    }
+
+    compareBox.addEventListener("mousedown", (e) => { isSliding = true; updateCompareSlider(e.clientX); });
+    window.addEventListener("mousemove", (e) => { if (isSliding) updateCompareSlider(e.clientX); });
+    window.addEventListener("mouseup", () => { isSliding = false; });
+
+    compareBox.addEventListener("touchstart", (e) => {
+      isSliding = true;
+      if (e.touches[0]) updateCompareSlider(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      if (isSliding && e.touches[0]) updateCompareSlider(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener("touchend", () => { isSliding = false; });
+
+    // ==================== DOWNLOAD CONFIGURATION ====================
+    const SETUP_DOWNLOAD_URL = "https://github.com/alinakib205-gif/MarginLineAI-Release/releases/download/v6.2/MarginLineAI_Setup.rar";
+
+    function triggerDownload() {
+      const anchor = document.getElementById("directAnchor");
+      anchor.href = SETUP_DOWNLOAD_URL;
+      anchor.setAttribute("download", "MarginLineAI_Setup.rar");
+      openModal("dlModal");
+      try {
+        anchor.click();
+      } catch (e) {}
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    // ==================== CLIPBOARD COPY ====================
+    function copyPhone() {
+      const txt = "+905518887505";
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+
+      const btn = document.getElementById("copyPhoneBtn");
+      const span = btn.querySelector("span:last-child");
+      span.textContent = I18N[currentLang].act_copied;
+      setTimeout(() => {
+        span.textContent = I18N[currentLang].act_copy;
+      }, 2200);
+    }
+
+    // ==================== SCROLL PROGRESS BAR ====================
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement;
+      const pct = Math.min(100, Math.max(12, ((h.scrollTop || document.body.scrollTop) / Math.max(1, h.scrollHeight - h.clientHeight)) * 100));
+      document.getElementById("scrollProgress").style.width = pct.toFixed(1) + "%";
+    });
+
+    // Init
+    window.addEventListener("load", () => {
+      initThreeViewport();
+      renderDemoVisualizer();
+    });
+  </script>
+</body>
+</html>
